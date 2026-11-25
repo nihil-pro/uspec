@@ -1,0 +1,4 @@
+node_modules/
+.uspec/
+.qwen/worktrees/
+.DS_Store

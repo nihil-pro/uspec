@@ -1,0 +1,1 @@
+i want to build a qwen-code extension for a openspec framework based on this @/Users/konstantinroman/Documents/s/os.md

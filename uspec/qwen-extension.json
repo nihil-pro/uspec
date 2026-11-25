@@ -1,0 +1,34 @@
+{
+  "name": "uspec",
+  "version": "0.1.0",
+  "displayName": "uspec - spec-driven development",
+  "description": "Spec-driven development workflow: intents, specifications and technical designs authored by the right role, reviewed in isolated git worktrees.",
+  "settings": [
+    {
+      "name": "Artifact language",
+      "description": "Language of generated artifacts (default: Russian)",
+      "envVar": "USPEC_LANGUAGE"
+    },
+    {
+      "name": "Intent ID pattern",
+      "description": "Regular expression for intent ids (default: ^[PR]-\\d+$)",
+      "envVar": "USPEC_ID_PATTERN_INTENT"
+    },
+    {
+      "name": "Feature ID pattern",
+      "description": "Regular expression for feature ids (default: ^F-\\d+$)",
+      "envVar": "USPEC_ID_PATTERN_FEATURE"
+    },
+    {
+      "name": "PR/MR link template",
+      "description": "Optional. Placeholders: {web_url} {host} {path} {source} {target}. Empty = detect GitHub/GitLab from the remote",
+      "envVar": "USPEC_PR_LINK_TEMPLATE"
+    },
+    {
+      "name": "Review comments source",
+      "description": "auto, gh, glab or mcp:<server> (default: auto, from the remote)",
+      "envVar": "USPEC_COMMENTS_SOURCE"
+    }
+  ],
+  "hooks": "hooks/hooks.json"
+}
