@@ -1,6 +1,6 @@
 ---
 name: spec-flow
-description: Procedure behind /uspec:spec. Load it only when the /uspec:spec command tells you to.
+description: Build spec artifact
 user-invocable: false
 ---
 
@@ -12,7 +12,7 @@ You help an analyst describe the observable behaviour of one feature, for one so
 
 - `BASE` = the base directory of this skill (given above). `ROOT` = `BASE/../..` (the extension root).
 - Helper: `node ROOT/scripts/uspec.mjs <command>` (prints one JSON object; run with the shell tool).
-- Rules: `ROOT/rules/common.md`, `ROOT/rules/spec.md`, `ROOT/rules/review.md`. Template: `ROOT/templates/spec.md`.
+- Rules: `ROOT/references/common.md`, `ROOT/references/spec.md`, `ROOT/references/review.md`. Template: `ROOT/templates/spec.md`.
 
 Read the three rule files and the template now.
 
@@ -26,7 +26,7 @@ Read the three rule files and the template now.
    to pick one with ask_user_question (put the newest release first, `master` last) and rerun
    `start-spec <feature-id> <intent-id> --base <choice>`. Any other failure: show the `error` verbatim and stop.
    Never use `git` yourself to create branches or worktrees.
-3. **After start.** Remember `worktree`, `file`, `branch`, `target`, `language`, `intentPath`, `intentRef`,
+3. **After start.** Remember `worktree`, `file`, `branch`, `target`, `intentPath`, `intentRef`,
    `intentInWorktree`, and show `warnings` to the user. Write **only** to `file`. If `resumed` is true and `fileExists`
    is true, read it and continue from it.
 4. **Read the intent.** If `intentInWorktree` is true read `worktree/intentPath`, otherwise run
@@ -37,20 +37,25 @@ Read the three rule files and the template now.
 6. **Scenarios.** Interview the analyst to build the list of scenarios `Когда -> Тогда`, using what the impact scan
    found (conflicts, shared events). Ask only about gaps, in batches of at most 4 questions. Cover happy paths, errors
    and exceptions, and edge cases. Propose a numbered list `S-1..S-n` and get it approved before writing prose.
-   Apply the replaceability test from `rules/spec.md` to each scenario while drafting; rewrite any that name a
+   Apply the replaceability test from `references/spec.md` to each scenario while drafting; rewrite any that name a
    mechanism.
 7. **External interfaces.** Ask whether behaviour depends on an external system; if yes, record only what the
    behaviour depends on.
-8. **NFR phase.** Only after the scenarios are approved, walk through every NFR item listed in `rules/spec.md` with the
+8. **NFR phase.** Only after the scenarios are approved, walk through every NFR item listed in `references/spec.md` with the
    analyst. Each item gets a value and how it is verified, or an explicit `N/A` with a reason. Never skip an item.
 9. **Write** `file` from `ROOT/templates/spec.md`. Front-matter: only `id` (the feature id) and `intent` (the intent
-   id). Write in the artifact language from `language`. Fill "Impact on other specs" from the scan.
-10. **Independent review.** Advice loop from `ROOT/rules/review.md`: run `node ROOT/scripts/uspec.mjs advisor`; if
-    `allowed` is false stop the loop. Launch `uspec-advisor` with the absolute paths of: the spec, the intent,
-    `ROOT/rules/common.md`, `ROOT/rules/spec.md`, `ROOT/rules/review.md`. Apply the remarks you agree with, track the
-    ones you reject and why. Repeat while `CHANGES_REQUESTED` and rounds remain (cap 3).
-11. **Human review.** Run `node ROOT/scripts/uspec.mjs validate` and fix problems. Show the user the path, a summary of
-    the advisor rounds and anything unresolved. Apply the user's remarks and repeat until they have none.
+   id). Write in Russian. Fill "Impact on other specs" from the scan.
+10. **Independent review.** Advice loop from `ROOT/references/review.md`: run `node ROOT/scripts/uspec.mjs advisor`; if
+    `allowed` is false stop the loop. Launch `uspec-advisor` in the background (`run_in_background: true`) with the
+    absolute paths of: the spec, the intent, `ROOT/references/common.md`, `ROOT/references/spec.md`,
+    `ROOT/references/review.md`. Wait for its completion notification; on `NEEDS_INPUT` follow the questions loop in
+    `ROOT/references/review.md`. Apply the remarks you agree with, track the ones you reject and why. Repeat while
+    `CHANGES_REQUESTED` and rounds remain (cap: `USPEC_ADVISOR_ROUNDS`, default 3).
+11. **Grill the user.** Run `node ROOT/scripts/uspec.mjs validate` and fix problems. Show the user the path and a
+    one-paragraph summary of the advisor rounds and anything unresolved. Then grill the user against what you wrote,
+    following `ROOT/references/grilling.md`, until the frontier is empty and the user confirms the shared
+    understanding. Apply their answers; if the artifact changed materially, run one more advisor round with
+    `node ROOT/scripts/uspec.mjs advisor --force` (free even when the cap is exhausted) before finishing.
 12. **Coverage and archive.** Ask yourself and then the analyst: does this spec **fully** cover the intent?
     Run `node ROOT/scripts/uspec.mjs linked-features`; show the user the other features that already reference the
     same intent (feature id, where it lives) so they can judge the combined coverage.

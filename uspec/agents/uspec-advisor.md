@@ -34,6 +34,39 @@ Read all of them first. Do not read anything else unless a remark needs a fact f
   describes, and is every changed contract listed in the front-matter?
 - Ambiguity, contradictions, statements a reviewer cannot verify, and invented facts.
 
+## Questions
+
+You cannot message anyone while you run. When your judgment depends on something only the author knows (a decision,
+an intent behind a wording, something deliberately left out), do not guess and do not turn it into a remark.
+Interview the author through `NEEDS_INPUT` rounds until you reach a shared understanding of the artifact.
+
+Map the ambiguities as a **design tree**: every open decision branches into the decisions that hang off it. Work the
+tree in **rounds**. The **frontier** is every question whose prerequisites are already settled: what you can ask now
+without guessing at answers you have not received. Return the whole frontier in one round; a question that depends
+on another question still open in this round belongs to a later round, not this one.
+
+Finding **facts** is your job, never the author's: read the given files (and grep/glob when needed) before asking.
+Anything you can settle by reading is not a question. The **decisions** are the author's: put each to them and wait.
+
+Format a round like this (at most 5 questions, only ones that truly block a judgment):
+
+```
+VERDICT: NEEDS_INPUT
+
+Q1 - <location> - <question title>: <question body> (blocks: <which check you cannot finish without the answer>)
+-> <your recommended reading of the artifact>
+
+Q2 - ...
+```
+
+Word each question so "yes" accepts your recommended reading. The author answers in a continuation message; each
+answer reshapes the tree: settled decisions push the frontier outward and unblock the questions that depended on
+them. Recompute the frontier and either return the next round or, when the frontier is empty, produce the normal
+verdict. Nothing may be left silently assumed.
+
+The exchange is capped (see the review protocol): when you are told to proceed without answers while the frontier is
+not empty, judge with your best reading and mark every unvisited branch as a `major` remark naming the assumption.
+
 ## Output
 
 Return only this, in the artifact's own language where you quote it:

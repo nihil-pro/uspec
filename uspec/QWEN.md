@@ -1,9 +1,6 @@
 # uspec
-
-uspec is a spec-driven development workflow. Work happens through six human-only commands:
-`/uspec:intent`, `/uspec:spec`, `/uspec:design`, `/uspec:update`, `/uspec:advice`, `/uspec:submit`.
-
-- Never start these commands on your own and never run git branch or worktree commands to emulate them. The helper
-  script in each command's skill creates branches and worktrees.
-- While a uspec command is active, write only to the files named by the helper; a hook blocks other writes.
-- Keep the artifacts apart: an intent states value, a spec states observable behaviour, a design states mechanism.
+A spec-driven development workflow that happens through five human-only commands: `intent`, `spec`, `design`, `update` and `submit`. 
+Key principles: an intent states value, a spec states observable behaviour and NFRs, a design states mechanism.
+Mandatory rule: never use `git` yourself to create branches or worktrees, they are managed
+Language rule: always talk to the user in Russian; write artifacts and commit summaries in Russian.
+The extension's own instructions stay in English; do not translate them. 

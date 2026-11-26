@@ -41,14 +41,14 @@ test('config defaults and precedence: env > repo .env > user .env', () => {
   const home = tmpDir();
   const repo = tmpDir();
   fs.mkdirSync(path.join(home, '.qwen', 'extensions', 'uspec'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.qwen', 'extensions', 'uspec', '.env'), 'USPEC_LANGUAGE=German\nUSPEC_COMMENTS_SOURCE=gh\n');
+  fs.writeFileSync(path.join(home, '.qwen', 'extensions', 'uspec', '.env'), 'USPEC_ADVISOR_ROUNDS=5\nUSPEC_COMMENTS_SOURCE=gh\n');
   fs.mkdirSync(path.join(repo, '.qwen'), { recursive: true });
-  fs.writeFileSync(path.join(repo, '.qwen', '.env'), 'USPEC_LANGUAGE="French"\n');
-  assert.equal(loadConfig({ env: {}, home: tmpDir() }).language, DEFAULTS.USPEC_LANGUAGE);
+  fs.writeFileSync(path.join(repo, '.qwen', '.env'), 'USPEC_ADVISOR_ROUNDS="4"\n');
+  assert.equal(loadConfig({ env: {}, home: tmpDir() }).advisorRounds, Number(DEFAULTS.USPEC_ADVISOR_ROUNDS));
   const merged = loadConfig({ env: {}, home, repoRoot: repo });
-  assert.equal(merged.language, 'French');
+  assert.equal(merged.advisorRounds, 4);
   assert.equal(merged.commentsSource, 'gh');
-  assert.equal(loadConfig({ env: { USPEC_LANGUAGE: 'Spanish' }, home, repoRoot: repo }).language, 'Spanish');
+  assert.equal(loadConfig({ env: { USPEC_ADVISOR_ROUNDS: '2' }, home, repoRoot: repo }).advisorRounds, 2);
 });
 
 test('invalid regex or comments source is rejected', () => {

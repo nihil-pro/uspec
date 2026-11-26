@@ -195,6 +195,25 @@ test('spec: needs a merged intent, asks for a base, creates feature + spec branc
   assert.match(diff, /R\d+\tintents\/P-1\.md\tintents\/archive\/P-1\.md/);
 });
 
+test('advisor cap is configurable; --force grants the free post-grilling round', () => {
+  const { work } = makeRepo();
+  const start = helper(work, ['start-intent', 'P-7'], { env: { USPEC_ADVISOR_ROUNDS: '1' } });
+  assert.equal(start.code, 0, start.raw);
+  const env = { USPEC_ADVISOR_ROUNDS: '1' };
+  const r1 = helper(work, ['advisor'], { env });
+  assert.equal(r1.json.allowed, true);
+  assert.equal(r1.json.max, 1);
+  const r2 = helper(work, ['advisor'], { env });
+  assert.equal(r2.json.allowed, false);
+  const forced = helper(work, ['advisor', '--force'], { env });
+  assert.equal(forced.json.allowed, true);
+  assert.equal(forced.json.round, 2);
+  assert.equal(forced.json.forced, true);
+  assert.equal(helper(work, ['advisor'], { env }).json.allowed, false, 'force does not raise the cap');
+  assert.equal(helper(work, ['advisor', '--reset'], { env }).json.round, 0);
+  assert.equal(helper(work, ['advisor'], { env: { USPEC_ADVISOR_ROUNDS: '0' } }).code, 1, 'invalid cap rejected');
+});
+
 test('spec: front-matter intent must match the argument', () => {
   const { work } = makeRepo();
   setupMergedIntent(work);

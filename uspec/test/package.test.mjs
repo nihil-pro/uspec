@@ -17,7 +17,7 @@ test('manifest is valid and matches Qwen Code constraints', () => {
   }
   assert.deepEqual(
     manifest.settings.map((s) => s.envVar),
-    ['USPEC_LANGUAGE', 'USPEC_ID_PATTERN_INTENT', 'USPEC_ID_PATTERN_FEATURE', 'USPEC_PR_LINK_TEMPLATE', 'USPEC_COMMENTS_SOURCE'],
+    ['USPEC_ID_PATTERN_INTENT', 'USPEC_ID_PATTERN_FEATURE', 'USPEC_PR_LINK_TEMPLATE', 'USPEC_COMMENTS_SOURCE', 'USPEC_ADVISOR_ROUNDS'],
   );
   assert.ok(!JSON.stringify(manifest).includes('${'), 'no accidental variable references in the manifest');
 });
@@ -30,12 +30,15 @@ test('hooks file is valid and points at an existing script', () => {
   const command = entry.hooks[0].command;
   assert.match(command, /\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/guard\.mjs/);
   assert.ok(fs.existsSync(path.join(ROOT, 'scripts', 'guard.mjs')));
+  const start = hooks.SessionStart[0].hooks[0].command;
+  assert.match(start, /\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/install-alias\.mjs/);
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts', 'install-alias.mjs')));
 });
 
 test('every command is human-only and loads an existing hidden skill', () => {
   const dir = path.join(ROOT, 'commands', 'uspec');
   const files = fs.readdirSync(dir).sort();
-  assert.deepEqual(files, ['advice.md', 'design.md', 'intent.md', 'spec.md', 'submit.md', 'update.md']);
+  assert.deepEqual(files, ['design.md', 'intent.md', 'spec.md', 'submit.md', 'update.md']);
   for (const file of files) {
     const text = fs.readFileSync(path.join(dir, file), 'utf8');
     const fm = parseFrontMatter(text);
@@ -70,7 +73,7 @@ test('advisor and impact scan agents are read-only', () => {
 test('every file the skills reference exists', () => {
   const all = fs.readdirSync(path.join(ROOT, 'skills')).flatMap((dir) => {
     const text = read('skills', dir, 'SKILL.md');
-    return [...text.matchAll(/ROOT\/((?:rules|templates|scripts)\/[A-Za-z0-9_.-]+)/g)].map((m) => ({ dir, rel: m[1] }));
+    return [...text.matchAll(/ROOT\/((?:references|templates|scripts)\/[A-Za-z0-9_.-]+)/g)].map((m) => ({ dir, rel: m[1] }));
   });
   assert.ok(all.length > 10);
   for (const { dir, rel } of all) assert.ok(fs.existsSync(path.join(ROOT, rel)), `${dir}: ${rel}`);

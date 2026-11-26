@@ -1,5 +1,17 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "name": "uspec-install-alias",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/install-alias.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "^(write_file|edit|notebook_edit)$",

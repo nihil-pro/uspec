@@ -37,8 +37,6 @@ import {
 import { changedFiles, validateArtifact } from './validate.mjs';
 import { ensureWorktree } from './worktree.mjs';
 
-export const MAX_ADVISOR_ROUNDS = 3;
-
 function prepare(ctx) {
   const info = repoInfo(ctx.cwd);
   const config = loadConfig({ env: ctx.env, repoRoot: info.mainRepo, home: ctx.home });
@@ -127,7 +125,6 @@ function describeStart({ ctx, state, tree, resumed, warnings, config, extra = {}
     fileRelative: rel,
     fileExists: fs.existsSync(file),
     resumed,
-    language: config.language,
     session: sessionOf(ctx) ? 'bound' : 'unbound (QWEN_CODE_SESSION_ID is not set; the guard hook uses the working directory)',
     warnings,
     ...extra,
@@ -296,14 +293,18 @@ export function validate(ctx) {
   return { ok: result.ok, artifact: state.artifact, ...result };
 }
 
-export function advisor(ctx, { reset = false } = {}) {
+// `force` is the free verification round after the user's grilling materially changed the artifact:
+// it runs even when the cap is exhausted, because it reviews user-driven changes, not author/advisor spinning.
+export function advisor(ctx, { reset = false, force = false } = {}) {
   const { root, state } = requireActive(ctx);
+  const config = loadConfig({ env: ctx.env, repoRoot: state.mainRepo, home: ctx.home });
+  const max = config.advisorRounds;
   if (reset) state.advisorRound = 0;
-  else if (state.advisorRound >= MAX_ADVISOR_ROUNDS) {
-    return { ok: true, allowed: false, round: state.advisorRound, max: MAX_ADVISOR_ROUNDS };
+  else if (!force && state.advisorRound >= max) {
+    return { ok: true, allowed: false, round: state.advisorRound, max };
   } else state.advisorRound += 1;
   writeState(root, state);
-  return { ok: true, allowed: true, round: state.advisorRound, max: MAX_ADVISOR_ROUNDS };
+  return { ok: true, allowed: true, round: state.advisorRound, max, forced: force && state.advisorRound > max };
 }
 
 export function overlaps(ctx, { paths }) {

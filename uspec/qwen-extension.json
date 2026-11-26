@@ -1,14 +1,9 @@
 {
   "name": "uspec",
   "version": "0.1.0",
-  "displayName": "uspec - spec-driven development",
-  "description": "Spec-driven development workflow: intents, specifications and technical designs authored by the right role, reviewed in isolated git worktrees.",
+  "displayName": "uspec",
+  "description": "Spec-driven development workflow",
   "settings": [
-    {
-      "name": "Artifact language",
-      "description": "Language of generated artifacts (default: Russian)",
-      "envVar": "USPEC_LANGUAGE"
-    },
     {
       "name": "Intent ID pattern",
       "description": "Regular expression for intent ids (default: ^[PR]-\\d+$)",
@@ -28,6 +23,11 @@
       "name": "Review comments source",
       "description": "auto, gh, glab or mcp:<server> (default: auto, from the remote)",
       "envVar": "USPEC_COMMENTS_SOURCE"
+    },
+    {
+      "name": "Advisor rounds cap",
+      "description": "Maximum automatic advisor rounds per artifact (default: 3). The post-grilling verification round is always allowed",
+      "envVar": "USPEC_ADVISOR_ROUNDS"
     }
   ],
   "hooks": "hooks/hooks.json"

@@ -28,7 +28,3 @@ tldr: <one sentence, at most 200 characters>
 ## Out of scope
 
 - <what is deliberately not covered>
-
-## Open questions
-
-- <unresolved question, owner if known>

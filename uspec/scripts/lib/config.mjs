@@ -6,11 +6,11 @@ import { UspecError } from './errors.mjs';
 export const EXTENSION_NAME = 'uspec';
 
 export const DEFAULTS = Object.freeze({
-  USPEC_LANGUAGE: 'Russian',
   USPEC_ID_PATTERN_INTENT: '^[PR]-\\d+$',
   USPEC_ID_PATTERN_FEATURE: '^F-\\d+$',
   USPEC_PR_LINK_TEMPLATE: '',
   USPEC_COMMENTS_SOURCE: 'auto',
+  USPEC_ADVISOR_ROUNDS: '3',
 });
 
 export function parseDotenv(text) {
@@ -55,12 +55,17 @@ export function loadConfig({ env = process.env, repoRoot, home = os.homedir() } 
   };
 
   const config = {
-    language: pick('USPEC_LANGUAGE'),
     intentIdPattern: pick('USPEC_ID_PATTERN_INTENT'),
     featureIdPattern: pick('USPEC_ID_PATTERN_FEATURE'),
     prLinkTemplate: pick('USPEC_PR_LINK_TEMPLATE'),
     commentsSource: pick('USPEC_COMMENTS_SOURCE'),
+    advisorRounds: pick('USPEC_ADVISOR_ROUNDS'),
   };
+
+  if (!/^\d+$/.test(config.advisorRounds) || Number(config.advisorRounds) < 1) {
+    throw new UspecError(`USPEC_ADVISOR_ROUNDS must be a positive integer (got "${config.advisorRounds}")`);
+  }
+  config.advisorRounds = Number(config.advisorRounds);
 
   for (const [key, label] of [
     ['intentIdPattern', 'USPEC_ID_PATTERN_INTENT'],

@@ -34,8 +34,9 @@ Run `qwen extensions link` in an interactive terminal: the extension has setting
 | `/uspec:spec <feature-id> <intent-id>` | Scenarios (`Когда -> Тогда`) then the NFR phase. Creates `feature/<id>` if missing. |
 | `/uspec:design <feature-id>` | Technical design, plus delta updates of `abilities/` contracts. |
 | `/uspec:update <artifact-id> [spec\|design\|intent]` | Read reviewers' remarks and fix the artifact. |
-| `/uspec:advice` | Independent read-only review of the current artifact. |
 | `/uspec:submit` | Validate, commit, push, print the merge request link and the reviewer roles to add. |
+
+The independent review (`uspec-advisor`) is an automatic step inside every authoring command, not a user command.
 
 All commands are human-only (`disable-model-invocation`): the model never starts them on its own.
 
@@ -48,8 +49,14 @@ All commands are human-only (`disable-model-invocation`): the model never starts
 review remarks -> /uspec:update <id> -> /uspec:submit
 ```
 
-Inside each authoring command: interview -> draft -> up to 3 automatic rounds of the `uspec-advisor` agent -> human
-review -> `/uspec:submit`. After `/uspec:submit`, end the session and start a fresh one for the next step.
+Inside each authoring command: interview -> draft -> up to `USPEC_ADVISOR_ROUNDS` (default 3) automatic rounds of the `uspec-advisor` agent (it grills
+the author with frontier questions) -> the author grills the user against the written artifact until everything is
+covered and confirmed -> `/uspec:submit`. After `/uspec:submit`, end the session and start a fresh one for the next step.
+
+The advisor runs in the background and may return questions (`NEEDS_INPUT`) instead of a verdict. The author answers
+them via `send_message` continuation (the advisor keeps its context); the user is asked only when the author cannot
+answer a question itself. The exchange is not fully hidden - tool calls and completion notifications appear in the
+transcript - but the advisor's reasoning stays in its own transcript (`/tasks`).
 
 ## Branches
 
@@ -79,17 +86,22 @@ Preconditions are hard stops without override: `/uspec:spec` needs the intent me
   whose front-matter `abilities` does not match the contracts really changed.
 - **No attribution lines** in commit messages. Commit subject: `<type>(<id>): <summary>`.
 
+## Language
+
+Fixed, not configurable: the agent always talks to the user in Russian, and artifacts and commit summaries are
+written in Russian. The extension's own instructions (commands, skills, references) stay in English.
+
 ## Settings
 
 All optional. Set at install/link time, or later with `qwen extensions settings set uspec <name>`.
 
 | Setting (env var) | Default | Meaning |
 | --- | --- | --- |
-| `USPEC_LANGUAGE` | `Russian` | language of generated artifacts (instructions are English) |
 | `USPEC_ID_PATTERN_INTENT` | `^[PR]-\d+$` | regular expression for intent ids |
 | `USPEC_ID_PATTERN_FEATURE` | `^F-\d+$` | regular expression for feature ids |
 | `USPEC_PR_LINK_TEMPLATE` | empty | placeholders `{web_url} {host} {path} {source} {target}`; empty = detect GitHub/GitLab |
 | `USPEC_COMMENTS_SOURCE` | `auto` | `auto`, `gh`, `glab` or `mcp:<server>` |
+| `USPEC_ADVISOR_ROUNDS` | `3` | cap of automatic advisor rounds per artifact; the post-grilling verification round (`advisor --force`) is free and runs even when the cap is exhausted |
 
 The helper also reads these from `~/.qwen/.env`, `<repo>/.qwen/.env`, `<repo>/.env` and the process environment.
 Ids are always restricted to letters, digits, `.`, `_`, `-` (they become branch names and paths), whatever pattern you set.
@@ -111,6 +123,19 @@ replies on the merge request.
 Both are git-ignored through `.git/info/exclude`, so no tracked file is touched. `uspec abort` (run by the agent when
 you abandon the work) releases the session and keeps the branch and worktree.
 
+## The `qwen-uspec` alias
+
+On the first session after install, a `SessionStart` hook adds a marked block to your shell's rc file
+(`~/.zshrc` for zsh, `~/.bashrc` for bash, detected from `$SHELL`) defining the `qwen-uspec` alias. Later sessions
+verify the block and update it in place; your other rc content is never touched. Run `source ~/.zshrc` (or open a
+new terminal) once after it appears.
+
+The arguments behind the alias are a placeholder: edit `QWEN_ARGS` (and `QWEN_ENV`) in `scripts/install-alias.mjs`
+and the next session updates the alias. Verified flags: `--append-system-prompt <text>` / `--system-prompt <text>`
+(string, not a file), `--exclude-tools <name>...`, `--disable-mcp-server <name>...`, `-e uspec` (load only uspec).
+Skills have no CLI flag: set `QWEN_CODE_SYSTEM_SETTINGS_PATH` in `QWEN_ENV` to a settings file with
+`skills.disabled`. Do not use `--safe-mode`: it disables hooks and extensions too, i.e. uspec itself.
+
 ## Development
 
 ```bash
@@ -122,7 +147,7 @@ qwen-extension.json   manifest (settings + hooks)
 commands/uspec/*.md   thin human-only commands, each loads a hidden skill
 skills/*-flow/        the procedures (hidden, user-invocable: false)
 agents/               uspec-advisor, uspec-impact-scan (read-only tools)
-rules/ templates/     rules per artifact type and templates, kept apart from the commands
+references/ templates/     rules per artifact type and templates, kept apart from the commands
 scripts/              uspec.mjs helper, guard.mjs hook, lib/
 test/                 unit tests and end-to-end tests on throwaway git repositories
 ```

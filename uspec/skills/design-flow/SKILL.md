@@ -1,28 +1,26 @@
 ---
 name: design-flow
-description: Procedure behind /uspec:design. Load it only when the /uspec:design command tells you to.
+description: Build design artifact
 user-invocable: false
 ---
 
-# /uspec:design - write the technical design and update ability contracts
-
-You help an architect, tech lead or developer design how an approved spec will be implemented.
+You help the user to design how an approved spec will be implemented, write the `design.md` artifact, and update ability contracts.
 
 ## Paths
-
-- `BASE` = the base directory of this skill (given above). `ROOT` = `BASE/../..` (the extension root).
+- `BASE` = the base directory of this skill. `ROOT` = `BASE/../..` (the extension root).
 - Helper: `node ROOT/scripts/uspec.mjs <command>` (prints one JSON object; run with the shell tool).
-- Rules: `ROOT/rules/common.md`, `ROOT/rules/design.md`, `ROOT/rules/review.md`. Template: `ROOT/templates/design.md`.
+- Rules: `ROOT/references/design.md`, `ROOT/references/review.md`. Template: `ROOT/templates/design.md`.
 
 Read the three rule files and the template now.
 
 ## Procedure
 
-1. **Arguments.** Expect `<feature-id>`. Ask for it if missing and wait.
+1. **Arguments.** 
+    Expect required `<feature-id>`. Ask for it if missing and wait.
 2. **Start.** Run `node ROOT/scripts/uspec.mjs start-design <feature-id>`. On failure show the `error` verbatim and
    stop (for example, the spec has not been merged into the feature branch). Never use `git` yourself to create
    branches or worktrees.
-3. **After start.** Remember `worktree`, `file`, `branch`, `target`, `language`, `specFile`, `abilities` (existing
+3. **After start.** Remember `worktree`, `file`, `branch`, `target`, `specFile`, `abilities` (existing
    ability directories) and show `warnings`. You may write only `file` and files under `worktree/abilities/`.
    If `resumed` is true and `fileExists` is true, read `file` and continue.
 4. **Read the spec** at `specFile`. List its scenarios `S-n` and NFR rows; they are the requirements of this design.
@@ -44,14 +42,19 @@ Read the three rule files and the template now.
 10. **Write** `file` from `ROOT/templates/design.md`. Front-matter: only `id` (feature id) and `abilities` (every
     created or changed contract path relative to the repository root, `abilities: []` when none). Include the scenario
     coverage table: every `S-n` and NFR row must map to something, and nothing may be built that no scenario needs.
-    Write in the artifact language from `language`.
-11. **Independent review.** Advice loop from `ROOT/rules/review.md`: `node ROOT/scripts/uspec.mjs advisor`; stop when
-    `allowed` is false. Launch `uspec-advisor` with the absolute paths of: the design, the spec, every contract file
-    listed in the front-matter, `ROOT/rules/common.md`, `ROOT/rules/design.md`, `ROOT/rules/review.md`. Apply remarks
-    you agree with, track rejected ones. Cap 3 rounds.
-12. **Human review.** Run `node ROOT/scripts/uspec.mjs validate` and fix problems (it checks that the front-matter
-    `abilities` matches the contract files really changed). Show the human the path and the advisor summary; apply
-    their remarks until they have none.
+    Write in Russian.
+11. **Independent review.** Advice loop from `ROOT/references/review.md`: `node ROOT/scripts/uspec.mjs advisor`; stop when
+    `allowed` is false. Launch `uspec-advisor` in the background (`run_in_background: true`) with the absolute paths
+    of: the design, the spec, every contract file listed in the front-matter, `ROOT/references/common.md`,
+    `ROOT/references/design.md`, `ROOT/references/review.md`. Wait for its completion notification; on `NEEDS_INPUT`
+    follow the questions loop in `ROOT/references/review.md`. Apply remarks you agree with, track rejected ones.
+    Cap: `USPEC_ADVISOR_ROUNDS`, default 3.
+12. **Grill the user.** Run `node ROOT/scripts/uspec.mjs validate` and fix problems (it checks that the front-matter
+    `abilities` matches the contract files really changed). Show the human the path and a one-paragraph advisor
+    summary. Then grill the human against what you wrote, following `ROOT/references/grilling.md`, until the
+    frontier is empty and the human confirms the shared understanding. Apply their answers; if the artifact changed
+    materially, run one more advisor round with `node ROOT/scripts/uspec.mjs advisor --force` (free even when the
+    cap is exhausted) before finishing.
 13. **Finish.** Tell the human the design is ready at `file` on branch `branch` and that the next step is
     `/uspec:submit`. Do not submit on your own.
 

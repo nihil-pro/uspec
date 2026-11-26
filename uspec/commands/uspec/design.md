@@ -1,9 +1,7 @@
 ---
-description: Write the technical design of a feature and update its ability contracts
-argument-hint: <feature-id>   e.g. F-101
+description: Write the technical design of a feature
+argument-hint: <feature-id> required
 disable-model-invocation: true
 ---
 
-Load the skill `uspec:design-flow` with the skill tool and follow it exactly.
-
-Arguments from the user: {{args}}
+Arguments from the user: {{args}}. Load the skill `uspec:design-flow` and follow it exactly. 

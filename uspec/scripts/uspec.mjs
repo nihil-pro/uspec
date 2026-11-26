@@ -13,7 +13,8 @@ const USAGE = `uspec helper
   bases                         list allowed base branches for a new feature branch
   status                        show the active command for this session
   validate                      check the artifact front-matter
-  advisor [--reset]             count an advisor round (max ${commands.MAX_ADVISOR_ROUNDS})
+  advisor [--reset] [--force]   count an advisor round (cap: USPEC_ADVISOR_ROUNDS, default 3;
+                                --force = the free post-grilling verification round)
   overlaps <path>...            other design/* branches touching the same contract files
   linked-features               other specs that reference the same intent
   archive-intent                move the intent to intents/archive (spec only)
@@ -28,7 +29,7 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg.startsWith('--')) {
       const key = arg.slice(2);
-      if (key === 'reset') flags.reset = true;
+      if (key === 'reset' || key === 'force') flags[key] = true;
       else {
         flags[key] = argv[i + 1];
         i += 1;
@@ -74,7 +75,7 @@ try {
       result = commands.validate(ctx);
       break;
     case 'advisor':
-      result = commands.advisor(ctx, { reset: Boolean(flags.reset) });
+      result = commands.advisor(ctx, { reset: Boolean(flags.reset), force: Boolean(flags.force) });
       break;
     case 'overlaps':
       result = commands.overlaps(ctx, { paths: positional });
