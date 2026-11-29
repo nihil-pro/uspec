@@ -7,8 +7,7 @@ import { commitAll, git, helper, makeRepo, write } from './helpers.mjs';
 const INTENT = `---
 id: P-1
 type: proposal
-title: Faster onboarding
-tldr: Cut onboarding time for new clients.
+TLDR: Cut onboarding time for new clients.
 ---
 
 # Faster onboarding
@@ -29,7 +28,7 @@ intent: P-1
 
 ## Scenarios
 
-### S-1 Welcome
+### #1 Welcome
 - **Когда** client registers
 - **Тогда** client sees a welcome message
 `;
@@ -52,7 +51,7 @@ function mergeIntoMaster(work, intentBranch) {
 test('intent: start -> write -> validate -> submit -> merge', () => {
   const { work, remote } = makeRepo();
 
-  const bad = helper(work, ['start-intent', 'X-1']);
+  const bad = helper(work, ['start-intent', 'x-1']);
   assert.equal(bad.code, 1);
   assert.match(bad.json.error, /does not match/);
 
@@ -75,9 +74,11 @@ test('intent: start -> write -> validate -> submit -> merge', () => {
   const invalid = helper(work, ['validate']);
   assert.equal(invalid.json.ok, false);
 
-  write(start.json.file, INTENT.replace('tldr: Cut onboarding time for new clients.\n', ''));
-  assert.equal(helper(work, ['validate']).json.ok, false, 'missing tldr');
-  write(start.json.file, INTENT.replace('tldr: Cut onboarding time for new clients.', `tldr: ${'x'.repeat(201)}`));
+  write(start.json.file, INTENT.replace('TLDR: Cut onboarding time for new clients.\n', ''));
+  assert.equal(helper(work, ['validate']).json.ok, false, 'missing TLDR');
+  write(start.json.file, INTENT.replace('TLDR: Cut onboarding time for new clients.', 'tldr: lowercase is not the key'));
+  assert.equal(helper(work, ['validate']).json.ok, false, 'lowercase tldr is not accepted');
+  write(start.json.file, INTENT.replace('TLDR: Cut onboarding time for new clients.', `TLDR: ${'x'.repeat(201)}`));
   assert.match(helper(work, ['validate']).json.problems.join(' '), /limit is 200/);
   write(start.json.file, INTENT);
   const valid = helper(work, ['validate']);
@@ -195,22 +196,57 @@ test('spec: needs a merged intent, asks for a base, creates feature + spec branc
   assert.match(diff, /R\d+\tintents\/P-1\.md\tintents\/archive\/P-1\.md/);
 });
 
+test('requirement intent must have an uncommented, filled regulatory section', () => {
+  const { work } = makeRepo();
+  const start = helper(work, ['start-intent', 'R-1']);
+  assert.equal(start.code, 0, start.raw);
+  const base = INTENT.replace('id: P-1', 'id: R-1').replace('type: proposal', 'type: requirement');
+  const section = '## Нормативно-правовая основа\nРегулятор X, пункт 1.2, срок 2027-01-01.\n';
+
+  write(start.json.file, base);
+  let v = helper(work, ['validate']);
+  assert.equal(v.json.ok, false, 'missing section');
+  assert.match(v.json.problems.join(' '), /Нормативно-правовая основа/);
+
+  write(start.json.file, `${base}\n<!--- Uncomment it if type=requirement\n${section}-->\n`);
+  v = helper(work, ['validate']);
+  assert.equal(v.json.ok, false, 'commented-out section does not count');
+
+  write(start.json.file, `${base}\n## Нормативно-правовая основа\n\n## Вне рамок\n- x\n`);
+  v = helper(work, ['validate']);
+  assert.equal(v.json.ok, false, 'empty section');
+  assert.match(v.json.problems.join(' '), /empty/);
+
+  write(start.json.file, `${base}\n${section}`);
+  v = helper(work, ['validate']);
+  assert.equal(v.json.ok, true, v.raw);
+
+  // a proposal is not required to have the section
+  helper(work, ['abort']);
+  const p = helper(work, ['start-intent', 'P-2']);
+  assert.equal(p.code, 0, p.raw);
+  write(p.json.file, INTENT.replace('id: P-1', 'id: P-2'));
+  assert.equal(helper(work, ['validate']).json.ok, true);
+});
+
 test('advisor cap is configurable; --force grants the free post-grilling round', () => {
   const { work } = makeRepo();
-  const start = helper(work, ['start-intent', 'P-7'], { env: { USPEC_ADVISOR_ROUNDS: '1' } });
+  const start = helper(work, ['start-intent', 'P-7'], { env: { USPEC_ADVISOR_ROUNDS: '2' } });
   assert.equal(start.code, 0, start.raw);
-  const env = { USPEC_ADVISOR_ROUNDS: '1' };
+  const env = { USPEC_ADVISOR_ROUNDS: '2' };
   const r1 = helper(work, ['advisor'], { env });
   assert.equal(r1.json.allowed, true);
-  assert.equal(r1.json.max, 1);
-  const r2 = helper(work, ['advisor'], { env });
-  assert.equal(r2.json.allowed, false);
+  assert.equal(r1.json.max, 2);
+  assert.equal(helper(work, ['advisor'], { env }).json.allowed, true);
+  const r3 = helper(work, ['advisor'], { env });
+  assert.equal(r3.json.allowed, false);
   const forced = helper(work, ['advisor', '--force'], { env });
   assert.equal(forced.json.allowed, true);
-  assert.equal(forced.json.round, 2);
+  assert.equal(forced.json.round, 3);
   assert.equal(forced.json.forced, true);
   assert.equal(helper(work, ['advisor'], { env }).json.allowed, false, 'force does not raise the cap');
   assert.equal(helper(work, ['advisor', '--reset'], { env }).json.round, 0);
+  assert.equal(helper(work, ['advisor'], { env: { USPEC_ADVISOR_ROUNDS: '1' } }).code, 1, 'below the minimum of 2 rejected');
   assert.equal(helper(work, ['advisor'], { env: { USPEC_ADVISOR_ROUNDS: '0' } }).code, 1, 'invalid cap rejected');
 });
 
@@ -337,8 +373,23 @@ test('update: reuses the artifact worktree, infers the type, and falls back to p
 test('update: ambiguous or unknown artifacts are reported', () => {
   const { work } = makeRepo();
   assert.match(helper(work, ['start-update', 'F-9']).json.error, /Nothing to update/);
-  assert.match(helper(work, ['start-update', 'P-9']).json.error, /does not exist/);
+  assert.match(helper(work, ['start-update', 'P-9']).json.error, /Nothing to update/);
   assert.match(helper(work, ['start-update', 'F-9', 'weird']).json.error, /Unknown artifact type/);
+});
+
+test('update: with a shared id pattern the type is inferred from branches', () => {
+  const { work } = makeRepo();
+  git(work, 'branch', 'intent/ABC-1');
+  git(work, 'branch', 'spec/ABC-1');
+  git(work, 'branch', 'intent/ABC-2');
+  const ambiguous = helper(work, ['start-update', 'ABC-1']);
+  assert.equal(ambiguous.code, 1);
+  assert.match(ambiguous.json.error, /Several artifacts exist for ABC-1/);
+  assert.match(ambiguous.json.error, /intent\|spec/);
+  const inferred = helper(work, ['start-update', 'ABC-2']);
+  assert.equal(inferred.code, 0, inferred.raw);
+  assert.equal(inferred.json.artifact.type, 'intent');
+  assert.equal(inferred.json.branch, 'intent/ABC-2');
 });
 
 test('without a remote the commit stays local and says so', () => {

@@ -6,8 +6,8 @@ import { UspecError } from './errors.mjs';
 export const EXTENSION_NAME = 'uspec';
 
 export const DEFAULTS = Object.freeze({
-  USPEC_ID_PATTERN_INTENT: '^[PR]-\\d+$',
-  USPEC_ID_PATTERN_FEATURE: '^F-\\d+$',
+  USPEC_ID_PATTERN_INTENT: '^[A-Z]+-\\d+$',
+  USPEC_ID_PATTERN_FEATURE: '^[A-Z]+-\\d+$',
   USPEC_PR_LINK_TEMPLATE: '',
   USPEC_COMMENTS_SOURCE: 'auto',
   USPEC_ADVISOR_ROUNDS: '3',
@@ -62,8 +62,8 @@ export function loadConfig({ env = process.env, repoRoot, home = os.homedir() } 
     advisorRounds: pick('USPEC_ADVISOR_ROUNDS'),
   };
 
-  if (!/^\d+$/.test(config.advisorRounds) || Number(config.advisorRounds) < 1) {
-    throw new UspecError(`USPEC_ADVISOR_ROUNDS must be a positive integer (got "${config.advisorRounds}")`);
+  if (!/^\d+$/.test(config.advisorRounds) || Number(config.advisorRounds) < 2) {
+    throw new UspecError(`USPEC_ADVISOR_ROUNDS must be an integer >= 2 (got "${config.advisorRounds}")`);
   }
   config.advisorRounds = Number(config.advisorRounds);
 

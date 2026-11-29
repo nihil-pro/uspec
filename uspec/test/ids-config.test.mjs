@@ -9,16 +9,23 @@ import { tmpDir } from './helpers.mjs';
 
 const config = loadConfig({ env: {}, home: tmpDir() });
 
-test('default id patterns accept P-/R-/F- ids', () => {
-  assert.equal(validateId('intent', 'P-101', config), 'P-101');
-  assert.equal(validateId('intent', 'R-7', config), 'R-7');
-  assert.equal(validateId('feature', 'F-101', config), 'F-101');
+test('default pattern is uppercase letters + dash + digits, same for all artifacts', () => {
+  for (const kind of ['intent', 'feature']) {
+    for (const good of ['ABC-123', 'P-101', 'R-7', 'F-101', 'SPEC-1']) {
+      assert.equal(validateId(kind, good, config), good);
+    }
+  }
 });
 
-test('default id patterns reject malformed ids', () => {
-  assert.throws(() => validateId('intent', 'F-1', config), /does not match/);
-  assert.throws(() => validateId('feature', 'P-1', config), /does not match/);
-  assert.throws(() => validateId('feature', 'F-x', config), /does not match/);
+test('default pattern rejects malformed ids', () => {
+  for (const bad of ['abc-1', 'Abc-1', 'A-', 'A-1x', 'A-1-2', 'A1-2']) {
+    assert.throws(() => validateId('intent', bad, config), /does not match/, bad);
+    assert.throws(() => validateId('feature', bad, config), /does not match/, bad);
+  }
+  // these fail the path/branch safety check before the pattern is even consulted
+  for (const bad of ['-1', 'A–1']) {
+    assert.throws(() => validateId('intent', bad, config), /not a safe/, bad);
+  }
   assert.throws(() => validateId('feature', '', config), /required/);
   assert.throws(() => validateId('feature', undefined, config), /required/);
 });

@@ -1,5 +1,4 @@
 # uspec
-
 A [Qwen Code](https://github.com/QwenLM/qwen-code) extension for spec-driven development. Each part of a specification
 is written by the team member who owns its consequences, stays small enough to review properly, and is verified by an
 independent read-only reviewer before a human sees it.
@@ -16,15 +15,18 @@ Implementation (step 4 of the process) is deliberately out of scope: developers 
 ## Install
 
 ```bash
-# local development
-qwen extensions link /absolute/path/to/uspec
-
-# from git
-qwen extensions install <git-url>
+git clone <repo-url> uspec
+cd uspec
+node install.mjs        # or: npm run setup
 ```
 
-Requires Node.js 20+ and git 2.5+ (worktrees). `gh` or `glab` are optional and only used by `/uspec:update`.
-Run `qwen extensions link` in an interactive terminal: the extension has settings that are prompted at install time.
+The installer (macOS / Linux / Windows, Node.js 20+, no dependencies):
+1. runs `qwen extensions install <this directory>` — interactive, answer the consent and settings prompts;
+2. creates the `qwen-uspec` alias.
+
+Requires the `qwen` CLI on PATH and git 2.5+ (worktrees). `gh` or `glab` are optional, only used by `/uspec:update`.
+For live development use `qwen extensions link <path>` instead; an installed copy only re-syncs on a version bump
+(`qwen extensions update uspec`).
 
 ## Commands
 
@@ -97,11 +99,13 @@ All optional. Set at install/link time, or later with `qwen extensions settings 
 
 | Setting (env var) | Default | Meaning |
 | --- | --- | --- |
-| `USPEC_ID_PATTERN_INTENT` | `^[PR]-\d+$` | regular expression for intent ids |
-| `USPEC_ID_PATTERN_FEATURE` | `^F-\d+$` | regular expression for feature ids |
+| `USPEC_ID_PATTERN_INTENT` | `^[A-Z]+-\d+$` | regular expression for intent ids (e.g. `ABC-123`) |
+| `USPEC_ID_PATTERN_FEATURE` | `^[A-Z]+-\d+$` | regular expression for feature ids (e.g. `ABC-123`) |
 | `USPEC_PR_LINK_TEMPLATE` | empty | placeholders `{web_url} {host} {path} {source} {target}`; empty = detect GitHub/GitLab |
 | `USPEC_COMMENTS_SOURCE` | `auto` | `auto`, `gh`, `glab` or `mcp:<server>` |
-| `USPEC_ADVISOR_ROUNDS` | `3` | cap of automatic advisor rounds per artifact; the post-grilling verification round (`advisor --force`) is free and runs even when the cap is exhausted |
+| `USPEC_ADVISOR_ROUNDS` | `3` | cap of automatic advisor rounds per artifact, minimum 2; the post-grilling verification round (`advisor --force`) is free and runs even when the cap is exhausted |
+
+Since both patterns share the same default, `/uspec:update` infers the artifact type from existing branches, not from the id.
 
 The helper also reads these from `~/.qwen/.env`, `<repo>/.qwen/.env`, `<repo>/.env` and the process environment.
 Ids are always restricted to letters, digits, `.`, `_`, `-` (they become branch names and paths), whatever pattern you set.
@@ -123,18 +127,29 @@ replies on the merge request.
 Both are git-ignored through `.git/info/exclude`, so no tracked file is touched. `uspec abort` (run by the agent when
 you abandon the work) releases the session and keeps the branch and worktree.
 
+## Path resolution
+
+A `SessionStart` hook announces `USPEC_ROOT` (the absolute extension root) and `USPEC_HELPER` (the exact helper
+command) into the session context; the commands use those values verbatim. If they are absent, the fallback is
+`qwen extensions list` → the `Path:` line of uspec. No path is ever guessed or reconstructed.
+
+Note: `qwen extensions install` from a local path creates a **copy**; after editing the source, bump `version` and
+run `qwen extensions update uspec` (or use `qwen extensions link` for live edits).
+
 ## The `qwen-uspec` alias
 
-On the first session after install, a `SessionStart` hook adds a marked block to your shell's rc file
-(`~/.zshrc` for zsh, `~/.bashrc` for bash, detected from `$SHELL`) defining the `qwen-uspec` alias. Later sessions
-verify the block and update it in place; your other rc content is never touched. Run `source ~/.zshrc` (or open a
-new terminal) once after it appears.
+Created by `install.mjs` as a marked block (`# >>> uspec qwen-uspec alias >>>`), added once and updated in place on
+re-install; your other rc/profile content is never touched.
 
-The arguments behind the alias are a placeholder: edit `QWEN_ARGS` (and `QWEN_ENV`) in `scripts/install-alias.mjs`
-and the next session updates the alias. Verified flags: `--append-system-prompt <text>` / `--system-prompt <text>`
-(string, not a file), `--exclude-tools <name>...`, `--disable-mcp-server <name>...`, `-e uspec` (load only uspec).
-Skills have no CLI flag: set `QWEN_CODE_SYSTEM_SETTINGS_PATH` in `QWEN_ENV` to a settings file with
-`skills.disabled`. Do not use `--safe-mode`: it disables hooks and extensions too, i.e. uspec itself.
+- **macOS / Linux**: an alias in `~/.zshrc` or `~/.bashrc` (detected from `$SHELL`):
+  `QWEN_CODE_SYSTEM_SETTINGS_PATH=<repo>/qwen-uspec-settings.json qwen --system-prompt "$(cat <repo>/prompt.md)"`.
+- **Windows**: a `qwen-uspec` function in both PowerShell profiles (Windows PowerShell 5.1 and PowerShell 7) that
+  sets the same env var and passes `Get-Content -Raw prompt.md` to `--system-prompt`.
+
+The prompt file is read **at every invocation**, so editing `prompt.md` takes effect immediately. Put tool/MCP/skill
+restrictions into `qwen-uspec-settings.json` (it is applied through `QWEN_CODE_SYSTEM_SETTINGS_PATH`; there is no
+`--config` CLI flag). Do not use `--safe-mode`: it disables hooks and extensions too, i.e. uspec itself.
+If you move or re-clone the repository, run `node install.mjs` again — the alias embeds absolute paths.
 
 ## Development
 
@@ -144,11 +159,10 @@ npm test      # node:test, no dependencies, no build step
 
 ```text
 qwen-extension.json   manifest (settings + hooks)
-commands/uspec/*.md   thin human-only commands, each loads a hidden skill
-skills/*-flow/        the procedures (hidden, user-invocable: false)
+commands/uspec/*.md   human-only commands with the full procedure inline
 agents/               uspec-advisor, uspec-impact-scan (read-only tools)
 references/ templates/     rules per artifact type and templates, kept apart from the commands
-scripts/              uspec.mjs helper, guard.mjs hook, lib/
+scripts/              uspec.mjs helper, guard.mjs + session-start.mjs + install-alias.mjs hooks, lib/
 test/                 unit tests and end-to-end tests on throwaway git repositories
 ```
 

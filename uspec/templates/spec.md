@@ -1,51 +1,38 @@
 ---
-id: <F-101>
-intent: <P-101 or R-007>
+id: <id>
+intent: <id>
 ---
 
 # <feature title>
+{Summary. What the feature does for the user/system? One-two sentence, at most 200 characters}
 
-## Summary
+<!--- Omit whenever possible
+## Глоссарий
+| Термин | Определение |
+|--------|--------------|
+| {term} | {definition} |
+-->
 
-<What the feature does for the user, in two or three sentences.>
-
-## Glossary
-
-| Term | Meaning |
-| --- | --- |
-| <term> | <definition> |
-
-## Scenarios
-
-### S-1 <short name>
-
+## Сценарии
+### #{N} <short name>
 - **Когда** <event or action, with its preconditions>
 - **Тогда** <observable result>
 
-### S-2 <short name: error or exception case>
-
+### #{N} <short name: error or exception case>
 - **Когда** <event or action>
 - **Тогда** <observable result>
 
-## External interfaces
+<!--- Uncomment when behaviour depends on an external system we do not control
+## Интерфейс взаимодействия с {system-name}
+{Api/protocol and data format as given}
+-->
 
-<Only when behaviour depends on a system we do not control: its protocol and data format as given. Otherwise write "Not applicable".>
+<!--- Uncomment when this spec impact other specs
+## Влияние на существующий функционал
+- `<feature-id>`: {one-line reason}
+-->
 
-## Non-functional requirements
-
-| Item | Value | How verified |
-| --- | --- | --- |
-| Response time | <value or N/A: reason> | <how> |
-| Throughput | <value or N/A: reason> | <how> |
-| Availability | <value or N/A: reason> | <how> |
-| Data volume and retention | <value or N/A: reason> | <how> |
-| Security and access | <value or N/A: reason> | <how> |
-| Audit | <value or N/A: reason> | <how> |
-| Usability and accessibility | <value or N/A: reason> | <how> |
-| Compatibility | <value or N/A: reason> | <how> |
-| Observability | <value or N/A: reason> | <how> |
-| Recoverability | <value or N/A: reason> | <how> |
-
-## Impact on other specs
-
-- `<feature-id>`: <one-line reason>
+## Нефункциональные требования
+| Метрика                     | Значение               | Как проверяется |
+|-----------------------------|------------------------|-----------------|
+| {Item}                      | {value or N/A: reason} | {how}           |
