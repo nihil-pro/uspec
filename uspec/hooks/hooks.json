@@ -5,8 +5,8 @@
         "hooks": [
           {
             "type": "command",
-            "name": "uspec-install-alias",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/install-alias.mjs\"",
+            "name": "uspec-paths",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/session-start.mjs\"",
             "timeout": 10
           }
         ]

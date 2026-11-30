@@ -20,9 +20,3 @@ export function validateId(kind, id, config) {
 export function isSafeId(id) {
   return typeof id === 'string' && SAFE_ID.test(id) && !id.includes('..') && !id.endsWith('.') && !id.endsWith('.lock');
 }
-
-export function suggestIntentType(id) {
-  if (/^P/i.test(id)) return 'proposal';
-  if (/^R/i.test(id)) return 'requirement';
-  return null;
-}

@@ -45,7 +45,8 @@ export function validateArtifact(root, state) {
   if (!fs.existsSync(file)) {
     return { ok: false, file: rel, problems: [`${rel} does not exist.`], warnings };
   }
-  const fm = parseFrontMatter(fs.readFileSync(file, 'utf8'));
+  const text = fs.readFileSync(file, 'utf8');
+  const fm = parseFrontMatter(text);
   const need = (key) => {
     const value = fm[key];
     if (value === undefined || value === '' || (Array.isArray(value) && key !== 'abilities')) {
@@ -61,9 +62,21 @@ export function validateArtifact(root, state) {
     if (need('type') && !INTENT_TYPES.has(fm.type)) {
       problems.push(`front-matter type must be "proposal" or "requirement" (got "${fm.type}").`);
     }
-    need('title');
-    if (need('tldr') && fm.tldr.length > 200) {
-      problems.push(`front-matter "tldr" is ${fm.tldr.length} characters; the limit is 200.`);
+    if (need('TLDR') && fm.TLDR.length > 200) {
+      problems.push(`front-matter "TLDR" is ${fm.TLDR.length} characters; the limit is 200.`);
+    }
+    if (fm.type === 'requirement') {
+      // The template ships this section inside an HTML comment; it must be uncommented and filled in.
+      const uncommented = text.replace(/<!--[\s\S]*?-->/g, '');
+      const heading = uncommented.match(/^#{1,6}[ \t]+Нормативно-правовая основа[ \t]*$/m);
+      if (!heading) {
+        problems.push('type=requirement requires an uncommented "## Нормативно-правовая основа" section (regulator or document, clause, deadline).');
+      } else {
+        const rest = uncommented.slice(heading.index + heading[0].length);
+        const next = rest.search(/^#{1,6}[ \t]/m);
+        const content = (next === -1 ? rest : rest.slice(0, next)).trim();
+        if (!content) problems.push('the "Нормативно-правовая основа" section is empty.');
+      }
     }
   } else if (type === 'spec') {
     if (need('intent') && intentId && fm.intent !== intentId) {

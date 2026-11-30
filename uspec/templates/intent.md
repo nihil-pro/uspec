@@ -1,30 +1,24 @@
 ---
-id: <P-101 or R-007>
+id: <id>
 type: <proposal | requirement>
-title: <short title>
-tldr: <one sentence, at most 200 characters>
+TLDR: <one sentence, at most 200 characters>
 ---
 
-# <title>
+## Как сейчас
+{context & problem}
 
-## Context and problem
+## Желаемый результат
+{desired outcome}
 
-<What happens today, who is affected, why it hurts. Facts only.>
+### Ценность
+| Метрика  | Исходное значение | Цель           | Когда и как измеряется        |
+|----------|-------------------|----------------|-------------------------------|
+| {metric} | {current value}   | {target value} | {date or period; data source} |
 
-## Desired outcome
+<!--- Uncomment it if type=requirement
+## Нормативно-правовая основа
+{Regulator or document, clause, deadline}
+-->
 
-<What should be true after the change, in terms of the business, not the implementation.>
-
-## Value and measurement
-
-| Metric | Baseline | Target | Measured when / how |
-| --- | --- | --- | --- |
-| <metric> | <current value> | <target value> | <date or period; data source> |
-
-## Regulatory basis
-
-<Only for type=requirement: regulator or document, clause, deadline. Delete this section for a proposal.>
-
-## Out of scope
-
-- <what is deliberately not covered>
+## Вне рамок {предложения|требования}
+- {what is deliberately not covered}

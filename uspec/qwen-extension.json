@@ -1,17 +1,17 @@
 {
   "name": "uspec",
-  "version": "0.1.0",
+  "version": "0.1.8",
   "displayName": "uspec",
   "description": "Spec-driven development workflow",
   "settings": [
     {
-      "name": "Intent ID pattern",
-      "description": "Regular expression for intent ids (default: ^[PR]-\\d+$)",
+      "name": "Формат идентификаторов intent",
+      "description": "Регулярное выражение. По умолчанию: ^[A-Z]+-\\d+$ (например ABC-123)",
       "envVar": "USPEC_ID_PATTERN_INTENT"
     },
     {
-      "name": "Feature ID pattern",
-      "description": "Regular expression for feature ids (default: ^F-\\d+$)",
+      "name": "Формат идентификаторов feature",
+      "description": "Регулярное выражение. По умолчанию: ^[A-Z]+-\\d+$ (например ABC-123)",
       "envVar": "USPEC_ID_PATTERN_FEATURE"
     },
     {
@@ -25,8 +25,8 @@
       "envVar": "USPEC_COMMENTS_SOURCE"
     },
     {
-      "name": "Advisor rounds cap",
-      "description": "Maximum automatic advisor rounds per artifact (default: 3). The post-grilling verification round is always allowed",
+      "name": "Уровень дотошности",
+      "description": "По умолчанию – 3. Минимум – 2.",
       "envVar": "USPEC_ADVISOR_ROUNDS"
     }
   ],

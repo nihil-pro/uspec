@@ -1,13 +1,14 @@
 {
   "name": "uspec",
-  "version": "0.1.0",
+  "version": "0.1.8",
   "private": true,
   "type": "module",
-  "description": "Qwen Code extension for spec-driven development",
+  "description": "Spec-driven development",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test \"test/**/*.test.mjs\""
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "setup": "node install.mjs"
   }
 }

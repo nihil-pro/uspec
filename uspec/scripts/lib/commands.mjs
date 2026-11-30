@@ -232,19 +232,16 @@ export function startUpdate(ctx, { id, type }) {
     throw new UspecError(`Unknown artifact type "${artifactType}" (use intent, spec or design).`);
   }
   if (!artifactType) {
-    if (new RegExp(config.intentIdPattern).test(id ?? '')) {
-      artifactType = 'intent';
-    } else {
-      validateId('feature', id, config);
-      const has = ['spec', 'design'].filter((t) => branchExists(info.mainRepo, branchFor(t, id)));
-      if (has.length === 0) {
-        throw new UspecError(`Neither spec/${id} nor design/${id} exists. Nothing to update.`);
-      }
-      if (has.length > 1) {
-        throw new UspecError(`Both spec/${id} and design/${id} exist. Say which one to update: /uspec:update ${id} spec|design.`);
-      }
-      artifactType = has[0];
+    // Intent and feature ids share the same default pattern, so infer the type from existing branches.
+    validateId('feature', id, config);
+    const has = ['intent', 'spec', 'design'].filter((t) => branchExists(info.mainRepo, branchFor(t, id)));
+    if (has.length === 0) {
+      throw new UspecError(`No intent/${id}, spec/${id} or design/${id} branch exists. Nothing to update.`);
     }
+    if (has.length > 1) {
+      throw new UspecError(`Several artifacts exist for ${id} (${has.map((t) => `${t}/${id}`).join(', ')}). Say which one to update: /uspec:update ${id} ${has.join('|')}.`);
+    }
+    artifactType = has[0];
   }
   validateId(artifactType === 'intent' ? 'intent' : 'feature', id, config);
 

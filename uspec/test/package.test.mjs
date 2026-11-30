@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
@@ -30,12 +31,37 @@ test('hooks file is valid and points at an existing script', () => {
   const command = entry.hooks[0].command;
   assert.match(command, /\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/guard\.mjs/);
   assert.ok(fs.existsSync(path.join(ROOT, 'scripts', 'guard.mjs')));
-  const start = hooks.SessionStart[0].hooks[0].command;
-  assert.match(start, /\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/install-alias\.mjs/);
-  assert.ok(fs.existsSync(path.join(ROOT, 'scripts', 'install-alias.mjs')));
+  const startHooks = hooks.SessionStart[0].hooks.map((h) => h.command);
+  assert.ok(startHooks.some((c) => /\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/session-start\.mjs/.test(c)));
+  assert.ok(!startHooks.some((c) => /install-alias/.test(c)), 'alias creation belongs to install.mjs, not a session hook');
+  assert.ok(fs.existsSync(path.join(ROOT, 'scripts', 'session-start.mjs')));
 });
 
-test('every command is human-only and loads an existing hidden skill', () => {
+test('every script passes a syntax check', () => {
+  for (const rel of ['scripts/session-start.mjs', 'scripts/guard.mjs', 'scripts/uspec.mjs', 'install.mjs', 'scripts/lib/alias.mjs']) {
+    const r = spawnSync(process.execPath, ['--check', path.join(ROOT, rel)], { encoding: 'utf8' });
+    assert.equal(r.status, 0, `${rel}: ${r.stderr}`);
+  }
+});
+
+test('the installer ships with a prompt and a valid settings file', () => {
+  assert.ok(fs.existsSync(path.join(ROOT, 'prompt.md')));
+  assert.ok(fs.readFileSync(path.join(ROOT, 'prompt.md'), 'utf8').trim().length > 0);
+  JSON.parse(read('qwen-uspec-settings.json'));
+  const installer = read('install.mjs');
+  assert.ok(installer.includes("'extensions', 'install'"));
+  assert.ok(installer.includes('prompt.md'));
+  assert.ok(installer.includes('qwen-uspec-settings.json'));
+});
+
+test('session-start hook announces the real helper path', () => {
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'session-start.mjs')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes(ROOT), r.stdout);
+  assert.ok(r.stdout.includes(path.join(ROOT, 'scripts', 'uspec.mjs')), r.stdout);
+});
+
+test('every command is human-only, self-contained, and uses announced paths', () => {
   const dir = path.join(ROOT, 'commands', 'uspec');
   const files = fs.readdirSync(dir).sort();
   assert.deepEqual(files, ['design.md', 'intent.md', 'spec.md', 'submit.md', 'update.md']);
@@ -44,13 +70,10 @@ test('every command is human-only and loads an existing hidden skill', () => {
     const fm = parseFrontMatter(text);
     assert.ok(fm.description, file);
     assert.equal(fm['disable-model-invocation'], 'true', file);
-    const skill = text.match(/skill `uspec:([a-z-]+)`/)?.[1];
-    assert.ok(skill, `${file} names a skill`);
-    const skillFile = path.join(ROOT, 'skills', skill, 'SKILL.md');
-    assert.ok(fs.existsSync(skillFile), `${file} -> ${skill}`);
-    const sfm = parseFrontMatter(fs.readFileSync(skillFile, 'utf8'));
-    assert.equal(sfm.name, skill);
-    assert.equal(sfm['user-invocable'], 'false');
+    // submit only runs helper commands; the authoring commands reference extension files via USPEC_ROOT
+    if (file !== 'submit.md') assert.match(text, /USPEC_ROOT/, `${file} uses USPEC_ROOT`);
+    assert.ok(!/BASE/.test(text), `${file} has no BASE arithmetic`);
+    assert.ok(!/`ROOT\//.test(text), `${file} has no bare ROOT paths`);
   }
 });
 
@@ -70,27 +93,32 @@ test('advisor and impact scan agents are read-only', () => {
   }
 });
 
-test('every file the skills reference exists', () => {
-  const all = fs.readdirSync(path.join(ROOT, 'skills')).flatMap((dir) => {
-    const text = read('skills', dir, 'SKILL.md');
-    return [...text.matchAll(/ROOT\/((?:references|templates|scripts)\/[A-Za-z0-9_.-]+)/g)].map((m) => ({ dir, rel: m[1] }));
+test('every file the commands reference exists', () => {
+  const dir = path.join(ROOT, 'commands', 'uspec');
+  const all = fs.readdirSync(dir).flatMap((file) => {
+    const text = fs.readFileSync(path.join(dir, file), 'utf8');
+    return [...text.matchAll(/USPEC_ROOT\/((?:references|templates|scripts)\/[A-Za-z0-9_.-]+)/g)].map((m) => ({ file, rel: m[1] }));
   });
   assert.ok(all.length > 10);
-  for (const { dir, rel } of all) assert.ok(fs.existsSync(path.join(ROOT, rel)), `${dir}: ${rel}`);
+  for (const { file, rel } of all) assert.ok(fs.existsSync(path.join(ROOT, rel)), `${file}: ${rel}`);
 });
 
-test('every helper subcommand the skills call exists', () => {
+test('every helper subcommand the commands call exists', () => {
   const usage = read('scripts', 'uspec.mjs');
+  const dir = path.join(ROOT, 'commands', 'uspec');
   const used = new Set();
-  for (const dir of fs.readdirSync(path.join(ROOT, 'skills'))) {
-    for (const m of read('skills', dir, 'SKILL.md').matchAll(/uspec\.mjs ([a-z-]+)/g)) used.add(m[1]);
+  for (const file of fs.readdirSync(dir)) {
+    const text = fs.readFileSync(path.join(dir, file), 'utf8');
+    for (const m of text.matchAll(/`((?:start-(?:intent|spec|design|update)|bases|status|validate|advisor|overlaps|linked-features|archive-intent|comments|submit|abort)\b[^`]*)`/g)) {
+      used.add(m[1].split(/\s/)[0]);
+    }
   }
   assert.ok(used.size >= 10);
   for (const cmd of used) assert.ok(usage.includes(`case '${cmd}'`), cmd);
 });
 
 test('templates have the front-matter keys the rules promise', () => {
-  assert.deepEqual(Object.keys(parseFrontMatter(read('templates', 'intent.md'))), ['id', 'type', 'title', 'tldr']);
+  assert.deepEqual(Object.keys(parseFrontMatter(read('templates', 'intent.md'))), ['id', 'type', 'TLDR']);
   assert.deepEqual(Object.keys(parseFrontMatter(read('templates', 'spec.md'))), ['id', 'intent']);
   assert.deepEqual(Object.keys(parseFrontMatter(read('templates', 'design.md'))), ['id', 'abilities']);
 });

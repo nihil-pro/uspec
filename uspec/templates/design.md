@@ -4,24 +4,25 @@ abilities:
   - <abilities/<ability>/<contract>.<ext>>
 ---
 
-# <feature title>: technical design
+# Техническая реализация: {feature title} 
 
-## Approach and rejected alternatives
+<!--- Omit if none
+## Рассмотренные альтернативы
+| Альтернатива | Причина отклонения |
+|--------|--------------|
+| {alternative} | {reason} |
+-->
 
-<Chosen approach in a few sentences.>
+## Выбранное решение
+{Chosen approach in one-two sentence, at most 200 characters}
 
-| Alternative | Why rejected |
-| --- | --- |
-| <alternative> | <reason> |
+## Компоненты
+| Компонент | Операция              | Назначение     |
+|-----------|-----------------------|----------------|
+| {name}    | {created or modified} | {what it does} |
 
-## Components
-
-| Component | Change | Purpose |
-| --- | --- | --- |
-| <name> | <created / modified> | <what it does> |
-
-## Interaction flows
-
+## Диаграммы взаимодействия
+{Any interaction flows that could be helpfully. Mermaid format.}
 ```mermaid
 sequenceDiagram
     participant A as <component>
@@ -29,29 +30,32 @@ sequenceDiagram
     A->>B: <message>
 ```
 
-## Data formats and storage
+## Форматы и хранение данных
+{Composition and format of transferred and stored data}
 
-<Composition and format of transferred and stored data.>
+## Коды ошибок
+| Код    | Значение  | Сценарий |
+|--------|-----------|----------|
+| {code} | {meaning} | #{n}     |
 
-## Error codes
+## Инфраструктура и ресурсы
+{Infrastructure components and required resources. Write "No changes" when none.}
 
-| Code | Meaning | Scenario |
-| --- | --- | --- |
-| <code> | <meaning> | S-<n> |
+## Возможности системы
+<!--- choose the most suitable format:
+| Возможность                                   | Изменение                   |
+|-----------------------------------------------|-----------------------------|
+| [{ability}]({absolute-path: abilities/... })} | {created, or what modified} |
 
-## Infrastructure and resources
+or:
+{Deltas of existing (in abilities) OpenAPI/AsyncAPI schemas}
+-->
 
-<Infrastructure components and required resources. Write "No changes" when none.>
+## Покрытие требований
+| Сценарий | Где это обрабатывается |
+|----------|------------------------|
+| #{n}     | {component or flow}    |
 
-## Ability changes
-
-| Contract | Change |
-| --- | --- |
-| <abilities/...> | <created / modified: what> |
-
-## Scenario coverage
-
-| Scenario / NFR | Where it is handled |
-| --- | --- |
-| S-1 | <component / flow> |
-| NFR: <item> | <component / measure> |
+| NFR    | Где это обрабатывается |
+|--------|------------------------|
+| {item} | {component or flow}    |
