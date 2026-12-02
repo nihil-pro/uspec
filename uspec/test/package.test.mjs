@@ -20,7 +20,10 @@ test('manifest is valid and matches Qwen Code constraints', () => {
     manifest.settings.map((s) => s.envVar),
     ['USPEC_ID_PATTERN_INTENT', 'USPEC_ID_PATTERN_FEATURE', 'USPEC_PR_LINK_TEMPLATE', 'USPEC_COMMENTS_SOURCE', 'USPEC_ADVISOR_ROUNDS'],
   );
-  assert.ok(!JSON.stringify(manifest).includes('${'), 'no accidental variable references in the manifest');
+  const { mcpServers, ...rest } = manifest;
+  assert.ok(!JSON.stringify(rest).includes('${'), 'no accidental variable references in the manifest');
+  assert.deepEqual(mcpServers, { uspec: { command: 'node', args: ['${extensionPath}/mcp-server.mjs'] } });
+  assert.ok(fs.existsSync(path.join(ROOT, 'mcp-server.mjs')));
 });
 
 test('hooks file is valid and points at an existing script', () => {
@@ -38,7 +41,7 @@ test('hooks file is valid and points at an existing script', () => {
 });
 
 test('every script passes a syntax check', () => {
-  for (const rel of ['scripts/session-start.mjs', 'scripts/guard.mjs', 'scripts/uspec.mjs', 'install.mjs', 'scripts/lib/alias.mjs']) {
+  for (const rel of ['scripts/session-start.mjs', 'scripts/guard.mjs', 'scripts/uspec.mjs', 'mcp-server.mjs', 'install.mjs', 'scripts/lib/alias.mjs']) {
     const r = spawnSync(process.execPath, ['--check', path.join(ROOT, rel)], { encoding: 'utf8' });
     assert.equal(r.status, 0, `${rel}: ${r.stderr}`);
   }

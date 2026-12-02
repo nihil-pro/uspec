@@ -136,6 +136,14 @@ command) into the session context; the commands use those values verbatim. If th
 Note: `qwen extensions install` from a local path creates a **copy**; after editing the source, bump `version` and
 run `qwen extensions update uspec` (or use `qwen extensions link` for live edits).
 
+## MCP server
+
+`mcp-server.mjs` is a stdio MCP server (no dependencies, no build step) registered in `qwen-extension.json` as the
+`uspec` server. Its tools mirror the CLI helper one-for-one (`start-intent`, `start-spec`, `start-design`,
+`start-update`, `bases`, `status`, `validate`, `advisor`, `overlaps`, `linked-features`, `archive-intent`, `comments`,
+`submit`, `abort`) and return the same JSON. The client launches it with the workspace as cwd, so the commands work
+even when the shell tool is prohibited from executing scripts outside the workspace.
+
 ## The `qwen-uspec` alias
 
 Created by `install.mjs` as a marked block (`# >>> uspec qwen-uspec alias >>>`), added once and updated in place on
